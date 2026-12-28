@@ -366,6 +366,12 @@ _LABEL_OVERRIDES: Dict[str, str] = {
     "local": "Local endpoint",
     "bedrock": "AWS Bedrock",
     "ollama-cloud": "Ollama Cloud",
+    # Pin the brand: models.dev's display name for this provider drifted to
+    # "SpaceXSI" while the entry is still xAI's (env XAI_API_KEY, npm
+    # @ai-sdk/xai, docs.x.ai), and Hermes's own CANONICAL_PROVIDERS table plus
+    # the xai-oauth override below both say "xAI" — get_label() must agree
+    # with them instead of inheriting a third-party rename.
+    "xai": "xAI",
     "xai-oauth": "xAI Grok OAuth (SuperGrok / Premium+)",
 }
 

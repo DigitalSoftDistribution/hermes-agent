@@ -807,6 +807,10 @@ def switch_model(
     resolved_alias = ""
     new_model = raw_input.strip()
     target_provider = current_provider
+    # PATH B sets this when the current provider's own catalogue already has
+    # the name; PATH A (explicit --provider) never runs that search, so the
+    # flag must exist for the shared auto-correction tail below.
+    resolved_in_current_catalog = False
 
     # =================================================================
     # PATH A: Explicit --provider given
@@ -1254,8 +1258,12 @@ def switch_model(
                 error_message=msg,
             )
 
-    # Apply auto-correction if validation found a closer match
-    if validation.get("corrected_model"):
+    # Apply auto-correction if validation found a closer match — but never
+    # over a name the current provider's own catalogue already lists. The
+    # 0.9 neighbour match would silently replace an exact, listed name
+    # (deepseek-v4-flash -> deepseek-v4.1-flash) with one the user did not ask
+    # for; a typo that is not listed is still corrected.
+    if validation.get("corrected_model") and not resolved_in_current_catalog:
         new_model = validation["corrected_model"]
 
     # --- Copilot api_mode override ---
@@ -1294,7 +1302,10 @@ def switch_model(
 
     # --- Collect warnings ---
     warnings: list[str] = []
-    if validation.get("message"):
+    # A suppressed correction must not warn about a change that did not happen.
+    if validation.get("message") and (
+        not validation.get("corrected_model") or not resolved_in_current_catalog
+    ):
         warnings.append(validation["message"])
     hermes_warn = _check_hermes_model_warning(new_model)
     if hermes_warn:

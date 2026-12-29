@@ -14,7 +14,14 @@ These tests cover the catalog-fallback path: when ``fetch_api_models`` returns
 
 from unittest.mock import patch
 
-from hermes_cli.models import validate_requested_model
+from hermes_cli.models import _PROVIDER_MODELS, validate_requested_model
+
+# Names below are derived from the curated catalog, never pinned: the catalog
+# is the single source of truth (hermes_cli/models.py documents which names
+# belong there and why), and these tests assert validation BEHAVIOR against
+# "a name the catalog has", not which names it happens to have today.
+_CATALOG = _PROVIDER_MODELS["opencode-go"]
+_KNOWN = _CATALOG[0]
 
 
 _UNREACHABLE_PROBE = {
@@ -46,7 +53,7 @@ def _patched(func):
 def test_opencode_go_known_model_accepted():
     """A model present in the opencode-go curated catalog must be accepted
     even when /models is unreachable."""
-    result = validate_requested_model("kimi-k2.6", "opencode-go")
+    result = validate_requested_model(_KNOWN, "opencode-go")
     assert result["accepted"] is True
     assert result["persist"] is True
     assert result["recognized"] is True
@@ -56,7 +63,7 @@ def test_opencode_go_known_model_accepted():
 @_patched
 def test_opencode_go_known_model_case_insensitive():
     """Catalog lookup is case-insensitive."""
-    result = validate_requested_model("KIMI-K2.6", "opencode-go")
+    result = validate_requested_model(_KNOWN.upper(), "opencode-go")
     assert result["accepted"] is True
     assert result["recognized"] is True
 
@@ -65,11 +72,13 @@ def test_opencode_go_known_model_case_insensitive():
 def test_opencode_go_typo_auto_corrected():
     """A close typo (>= 0.9 similarity) is auto-corrected to the catalog
     entry."""
-    # 'kimi-k2.55' vs 'kimi-k2.5' ratio ≈ 0.95 — within the 0.9 cutoff.
-    result = validate_requested_model("kimi-k2.55", "opencode-go")
+    # One stray character keeps the ratio at 2n/(2n+1) >= 0.9 to its own entry
+    # while every sibling entry stays below the cutoff.
+    typo = f"{_KNOWN}o"
+    result = validate_requested_model(typo, "opencode-go")
     assert result["accepted"] is True
     assert result["recognized"] is True
-    assert result.get("corrected_model") == "kimi-k2.5"
+    assert result.get("corrected_model") == _KNOWN
 
 
 @_patched
@@ -78,12 +87,14 @@ def test_opencode_go_unknown_model_accepted_with_suggestion():
     is accepted with recognized=False and a 'similar models' hint.  The key
     invariant: the gateway MUST be able to persist this override, so
     accepted/persist must both be True."""
-    # 'kimi-k3-preview' vs 'kimi-k2.6' — similar enough to suggest, not to auto-correct.
-    result = validate_requested_model("kimi-k3-preview", "opencode-go")
+    # '{name}-preview' vs '{name}' — similar enough to suggest (>= 0.5),
+    # not to auto-correct (< 0.9).
+    preview = f"{_KNOWN}-preview"
+    result = validate_requested_model(preview, "opencode-go")
     assert result["accepted"] is True
     assert result["persist"] is True
     assert result["recognized"] is False
-    assert "kimi-k3-preview" in result["message"]
+    assert preview in result["message"]
     assert "curated catalog" in result["message"]
 
 

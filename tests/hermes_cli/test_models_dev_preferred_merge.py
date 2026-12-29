@@ -84,9 +84,10 @@ class TestProviderModelIdsPreferred:
         """Offline models.dev → curated-only list, no crash."""
         with patch("agent.models_dev.list_agentic_models", return_value=[]):
             out = provider_model_ids("opencode-go")
-        # Curated floor (see hermes_cli/models.py _PROVIDER_MODELS["opencode-go"])
-        assert "mimo-v2-pro" in out
-        assert "kimi-k2.6" in out
+        # The offline fallback IS the curated list, verbatim — pinned names
+        # here would only freeze today's curation; _PROVIDER_MODELS is the
+        # single source of truth (see hermes_cli/models.py).
+        assert out == _PROVIDER_MODELS["opencode-go"]
 
     def test_opencode_zen_includes_fresh_models(self):
         """opencode-zen follows the same pattern as opencode-go."""

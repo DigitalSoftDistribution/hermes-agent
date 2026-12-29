@@ -415,20 +415,26 @@ _PROVIDER_MODELS: dict[str, list[str]] = {
         "qwen3-coder",
         "big-pickle",
     ],
+    # OpenCode Go's offline floor. This is the single source of truth for the
+    # picker's curated floor: tests/hermes_cli/test_opencode_go_in_model_list.py
+    # derives its required set from this list, so the online and offline paths
+    # cannot drift apart again.
+    #
+    # Source of truth for the NAMES: the platform's own catalogue, GET
+    # https://opencode.ai/inference/go/openai/v1/models (42 models, read
+    # 2026-12-28), cross-checked against the models.dev mirror. The previous
+    # entries (glm-5, glm-5.1, kimi-k2.5, kimi-k2.6, mimo-v2-pro, mimo-v2-omni,
+    # minimax-m2.5, minimax-m2.7, qwen3.6/3.7-plus) were retired by the
+    # platform and are served by neither source any more.
     "opencode-go": [
-        "kimi-k2.6",
-        "kimi-k2.5",
-        "glm-5.1",
-        "glm-5",
-        "mimo-v2.5-pro",
-        "mimo-v2.5",
-        "mimo-v2-pro",
-        "mimo-v2-omni",
-        "minimax-m2.7",
-        "minimax-m2.5",
-        "qwen3.7-max",
-        "qwen3.6-plus",
-        "qwen3.5-plus",
+        "glm-5.3",
+        "glm-5.4",
+        "kimi-k3",
+        "kimi-k3.2-flash",
+        "mimo-v2.6-flash",
+        "mimo-v2.6-pro",
+        "minimax-m3",
+        "minimax-m4",
     ],
     "kilocode": [
         "anthropic/claude-opus-4.6",

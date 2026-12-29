@@ -3,30 +3,18 @@
 import os
 from unittest.mock import patch
 
+from hermes_cli.models import _PROVIDER_MODELS
 from hermes_cli.model_switch import list_authenticated_providers
 
 
-# Minimum set of models that must be present for opencode-go no matter
-# whether the picker sourced its list from curated-only or curated+models.dev.
-#
-# Source of truth: the platform's own catalogue, GET
-# https://opencode.ai/inference/go/openai/v1/models (42 models, read
-# 2026-12-28), cross-checked against the models.dev mirror. OpenCode Go has
-# retired the previous floor (glm-5, glm-5.1, kimi-k2.5, kimi-k2.6,
-# mimo-v2-pro, mimo-v2-omni, minimax-m2.5, minimax-m2.7 are served by neither
-# any more), so the floor now pins the current flagship per curated family —
-# one current GLM, Kimi, MiMo and MiniMax pair. A retired name must never be
-# the floor again: it would only assert that the picker offers a dead model.
-_OPENCODE_GO_REQUIRED = {
-    "glm-5.3",
-    "glm-5.4",
-    "kimi-k3",
-    "kimi-k3.2-flash",
-    "mimo-v2.6-flash",
-    "mimo-v2.6-pro",
-    "minimax-m3",
-    "minimax-m4",
-}
+# The floor is the curated list itself — derived, never pinned — so the online
+# and the offline paths cannot drift apart: whatever the curated fallback
+# offers must show up in the picker no matter which path sourced the list
+# (curated-only when models.dev is unreachable, curated+models.dev otherwise).
+# Which names belong in that list, and why, is documented at
+# _PROVIDER_MODELS["opencode-go"] in hermes_cli/models.py (source of truth:
+# the platform's own catalogue).
+_OPENCODE_GO_REQUIRED = set(_PROVIDER_MODELS["opencode-go"])
 
 
 @patch.dict(os.environ, {"OPENCODE_GO_API_KEY": "test-key"}, clear=False)
